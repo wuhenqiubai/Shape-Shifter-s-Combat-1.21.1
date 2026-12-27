@@ -14,6 +14,7 @@ import net.minecraft.client.gl.VertexBuffer;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.util.math.MatrixStack;
@@ -35,7 +36,7 @@ final class Garden {
     static final float BLOCK = 39.75f, DEPTH = .016f, OFFSET = 36f / BLOCK;
     static final float ROW = (float) Math.sqrt(3);
 
-    private static final Identifier WATER = new Identifier("minecraft", "block/water_still");
+    private static final Identifier WATER = Identifier.of("minecraft", "block/water_still");
     private static VertexBuffer terrain;
     private static boolean shaderFormat;
     private static PanelOcclusion occlusion;
@@ -66,7 +67,7 @@ final class Garden {
 
     // Bake in board space during a world pass so Iris can supply its extended vertex format.
     // Both the shadow and camera passes still use their own live matrices and shader programs.
-    static void draw(MatrixStack matrices, boolean panels, BufferBuilder vertices) {
+    static void draw(MatrixStack matrices, boolean panels) {
         boolean shaders = BoardShaders.shadersEnabled();
         if (shaderFormat != shaders) {
             clear();
@@ -76,7 +77,7 @@ final class Garden {
         layer.startDrawing();
         try {
             if (terrain == null) {
-                vertices.begin(layer.getDrawMode(), layer.getVertexFormat());
+                BufferBuilder vertices = Tessellator.getInstance().begin(layer.getDrawMode(), layer.getVertexFormat());
                 new Garden(vertices);
                 VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
                 try {
@@ -116,7 +117,7 @@ final class Garden {
     private void vertex(float x, float h, float z, int color, float u, float v, Direction face) {
         mesh.vertex(x, h, z).color(color >> 16 & 255, color >> 8 & 255, color & 255, 255)
                 .texture(u, v).light(light(x, z))
-                .normal(face.getOffsetX(), face.getOffsetY(), face.getOffsetZ()).next();
+                .normal(face.getOffsetX(), face.getOffsetY(), face.getOffsetZ());
     }
 
     private void block(Block block, int x, float h, int z) {
@@ -135,7 +136,7 @@ final class Garden {
         var state = block.getDefaultState();
         var model = MinecraftClient.getInstance().getBlockRenderManager().getModel(state);
         int tint = block == Blocks.LILY_PAD ? 0x63953c : block == Blocks.OAK_LEAVES ? 0x78a948 :
-                block == Blocks.GRASS || block == Blocks.GRASS_BLOCK || block == Blocks.FERN ? 0x93bf5f : 0xffffff;
+                block == Blocks.SHORT_GRASS || block == Blocks.GRASS_BLOCK || block == Blocks.FERN ? 0x93bf5f : 0xffffff;
         long seed = x * 139L + 3757L * z;
         for (Direction side : Direction.values()) {
             if (side == Direction.DOWN) continue;
@@ -199,7 +200,7 @@ final class Garden {
                             case 0 -> Blocks.POPPY;
                             case 1 -> Blocks.OXEYE_DAISY;
                             case 2 -> Blocks.DANDELION;
-                            default -> Blocks.GRASS;
+                            default -> Blocks.SHORT_GRASS;
                         }, x, rise, z);
                     }
                 }

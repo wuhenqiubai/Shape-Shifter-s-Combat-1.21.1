@@ -12,9 +12,11 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.jackcooper.shape_shifters_combat.ShapeShiftersCombat;
 import net.jackcooper.shape_shifters_combat.Wire;
 import net.minecraft.command.argument.UuidArgumentType;
+import net.minecraft.datafixer.DataFixTypes;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -26,6 +28,8 @@ import net.minecraft.world.PersistentState;
 
 final class Friends extends PersistentState {
     private static final String SAVE_ID = ShapeShiftersCombat.MOD_ID + "_friends";
+    private static final PersistentState.Type<Friends> TYPE = new PersistentState.Type<>(
+            Friends::new, Friends::read, DataFixTypes.LEVEL);
     private static final int LIMIT = 100;
     private final Map<UUID, Set<UUID>> contacts = new HashMap<>();
     private final Map<UUID, String> names = new HashMap<>();
@@ -42,7 +46,7 @@ final class Friends extends PersistentState {
     private long directoryRevision;
 
     static Friends get(MinecraftServer server) {
-        return server.getOverworld().getPersistentStateManager().getOrCreate(Friends::read, Friends::new, SAVE_ID);
+        return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, SAVE_ID);
     }
 
     static void register() {
@@ -229,7 +233,7 @@ final class Friends extends PersistentState {
     }
 
     // Each friendship is saved once, so a reload cannot restore a one-sided friendship.
-    @Override public NbtCompound writeNbt(NbtCompound tag) {
+    @Override public NbtCompound writeNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
         NbtCompound users = new NbtCompound();
         NbtList pairs = new NbtList();
         contacts.forEach((id, friends) -> {
@@ -247,7 +251,7 @@ final class Friends extends PersistentState {
         return tag;
     }
 
-    private static Friends read(NbtCompound tag) {
+    private static Friends read(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
         Friends state = new Friends();
         NbtCompound users = tag.getCompound("Names");
         NbtList pairs = tag.getList("Pairs", NbtElement.COMPOUND_TYPE);

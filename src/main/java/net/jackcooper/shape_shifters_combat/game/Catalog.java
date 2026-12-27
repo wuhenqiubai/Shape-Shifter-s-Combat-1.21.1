@@ -143,7 +143,7 @@ public final class Catalog {
     private <T> Map<String, T> read(JsonObject data, String group, BiFunction<String, Definition, T> make) {
         Map<String, T> values = new LinkedHashMap<>();
         for (var entry : data.entrySet()) {
-            Identifier key = new Identifier(entry.getKey());
+            Identifier key = Identifier.of(entry.getKey());
             String path = key.getPath();
             if (!path.startsWith(group + "/")) continue;
             String id = key.getNamespace() + ":" + path.substring(group.length() + 1);
@@ -283,12 +283,12 @@ public final class Catalog {
                     char[] block = new char[4096];
                     for (int n; (n = reader.read(block)) != -1;) {
                         if (source.length() + n > MAX_CHARS)
-                            throw new IllegalArgumentException(id + " in " + r.getResourcePackName() + " — file too large");
+                            throw new IllegalArgumentException(id + " in " + r.getPackId() + " — file too large");
                         source.append(block, 0, n);
                     }
-                    patches.add(new Patch(r.getResourcePackName(), id, source.toString()));
+                    patches.add(new Patch(r.getPackId(), id, source.toString()));
                 } catch (IOException e) {
-                    throw new IllegalArgumentException(id + " in " + r.getResourcePackName() + " — " + e.getMessage(), e);
+                    throw new IllegalArgumentException(id + " in " + r.getPackId() + " — " + e.getMessage(), e);
                 }
             }
         }

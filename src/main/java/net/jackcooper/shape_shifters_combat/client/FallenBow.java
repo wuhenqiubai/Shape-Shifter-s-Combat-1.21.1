@@ -19,9 +19,9 @@ import software.bernie.geckolib.cache.object.GeoBone;
 final class FallenBow {
     private static final ItemStack BOW = new ItemStack(Items.BOW);
     private static final Identifier[] PULL = {
-            new Identifier("minecraft", "item/bow_pulling_0"),
-            new Identifier("minecraft", "item/bow_pulling_1"),
-            new Identifier("minecraft", "item/bow_pulling_2")
+            Identifier.of("minecraft", "item/bow_pulling_0"),
+            Identifier.of("minecraft", "item/bow_pulling_1"),
+            Identifier.of("minecraft", "item/bow_pulling_2")
     };
     // SkillEffects launches both arrows at the same real time despite the different clip lengths.
     private static final float RELEASE = .12f;

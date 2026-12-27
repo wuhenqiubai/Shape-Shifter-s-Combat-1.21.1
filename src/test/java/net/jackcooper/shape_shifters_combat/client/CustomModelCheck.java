@@ -15,9 +15,9 @@ import net.minecraft.util.Identifier;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.loading.json.raw.Model;
+import software.bernie.geckolib.loading.json.typeadapter.KeyFramesAdapter;
 import software.bernie.geckolib.loading.object.BakedModelFactory;
 import software.bernie.geckolib.loading.object.GeometryTree;
-import software.bernie.geckolib.util.JsonUtil;
 
 /** Exercises the shipped art, private GeckoLib geometry and combat clock without starting a client. */
 public final class CustomModelCheck {
@@ -29,8 +29,8 @@ public final class CustomModelCheck {
 
     private static Catalog catalog(String style) {
         var builder = new Catalog.Builder();
-        builder.apply(new Identifier("lantern:shape_shifters_combat/styles/lantern.json"), style);
-        builder.apply(new Identifier("shape_shifters_combat:shape_shifters_combat/forms/snow.json"),
+        builder.apply(Identifier.of("lantern:shape_shifters_combat/styles/lantern.json"), style);
+        builder.apply(Identifier.of("shape_shifters_combat:shape_shifters_combat/forms/snow.json"),
                 "{\"style\":\"lantern:lantern\"}");
         return Catalog.decode(builder.build().encoded);
     }
@@ -66,7 +66,7 @@ public final class CustomModelCheck {
         var aliases = BoardTextures.aliases(assets);
         check(aliases.size() == 2 && aliases.equals(BoardTextures.aliases(assets))
                 && aliases.values().stream().noneMatch(files::containsKey), "stable private aliases");
-        var geometry = JsonUtil.GEO_GSON.fromJson(assets.model(style), Model.class);
+        var geometry = KeyFramesAdapter.GEO_GSON.fromJson(assets.model(style), Model.class);
         var model = BakedModelFactory.DEFAULT_FACTORY.constructGeoModel(GeometryTree.fromModel(geometry));
         Map<String, GeoBone> bones = new HashMap<>();
         model.topLevelBones().forEach(bone -> index(bone, bones));

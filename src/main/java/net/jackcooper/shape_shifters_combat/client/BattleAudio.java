@@ -20,9 +20,9 @@ import net.minecraft.util.math.random.Random;
 
 /** Play once per server action. Neither redraws nor shader shadow passes produce audio. */
 final class BattleAudio {
-    private static final Identifier SPROUT = new Identifier("ssc_addon", "bough.sprout");
-    private static final Identifier FIN = new Identifier("ssc_addon", "orcafis_baby.push");
-    private static final Identifier SURF = new Identifier("ssc_addon", "orcafis.splash");
+    private static final Identifier SPROUT = Identifier.of("ssc_addon", "bough.sprout");
+    private static final Identifier FIN = Identifier.of("ssc_addon", "orcafis_baby.push");
+    private static final Identifier SURF = Identifier.of("ssc_addon", "orcafis.splash");
     private record Cue(long at, SoundInstance sound) {}
     private final List<Cue> pending = new ArrayList<>();
     private final List<SoundInstance> active = new ArrayList<>();
@@ -94,7 +94,7 @@ final class BattleAudio {
             case RED, FOX -> {
                 accent(u.skill() ? SoundEvents.ITEM_FIRECHARGE_USE : SoundEvents.ENTITY_BLAZE_SHOOT,
                         u.cell(), u.skill() ? 1 : 1.43f, .19f, 0);
-                if (u.skill()) accent(SoundEvents.ENTITY_GENERIC_EXPLODE, u.aim(), 1.46f, .14f, .68f);
+                if (u.skill()) accent(SoundEvents.ENTITY_GENERIC_EXPLODE.value(), u.aim(), 1.46f, .14f, .68f);
                 else if (f.look == Form.Look.RED) accent(SoundEvents.BLOCK_FIRE_EXTINGUISH, u.aim(), 1.75f, .085f, .68f);
             }
             case FALLEN -> {

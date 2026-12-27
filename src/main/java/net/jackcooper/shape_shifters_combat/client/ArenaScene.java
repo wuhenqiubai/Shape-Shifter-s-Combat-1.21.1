@@ -2,8 +2,8 @@ package net.jackcooper.shape_shifters_combat.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
 
@@ -15,7 +15,6 @@ public final class ArenaScene {
     private static TableScreen screen;
     private static Vec3d origin, camera;
     private static VertexConsumerProvider.Immediate consumers;
-    private static BufferBuilder vertices;
 
     private ArenaScene() {}
 
@@ -35,10 +34,7 @@ public final class ArenaScene {
         origin = new Vec3d(mc.player.getBlockX() + .5, mc.world.getTopY() + 48, mc.player.getBlockZ() + .5);
         camera = origin.add(0, UNIT * (Garden.SIN * DISTANCE - Garden.COS * Garden.OFFSET),
                 UNIT * (Garden.COS * DISTANCE + Garden.SIN * Garden.OFFSET));
-        if (consumers == null) {
-            vertices = new BufferBuilder(1 << 20);
-            consumers = VertexConsumerProvider.immediate(vertices);
-        }
+        if (consumers == null) consumers = VertexConsumerProvider.immediate(new BufferAllocator(1 << 20));
     }
 
     public static void end() { screen = null; }
@@ -56,7 +52,7 @@ public final class ArenaScene {
         try {
             matrices.translate(origin.x - cameraX, origin.y - cameraY, origin.z - cameraZ);
             matrices.scale(UNIT, UNIT, UNIT);
-            Garden.draw(matrices, screen.showingPanels(), vertices);
+            Garden.draw(matrices, screen.showingPanels());
             if (BoardShaders.drawUnits()) screen.renderUnits(matrices, consumers);
         } finally {
             matrices.pop();

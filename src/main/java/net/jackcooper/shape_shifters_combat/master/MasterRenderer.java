@@ -20,7 +20,7 @@ import net.minecraft.util.math.RotationAxis;
 
 @Environment(EnvType.CLIENT)
 public final class MasterRenderer extends MobEntityRenderer<MasterEntity, VillagerResemblingModel<MasterEntity>> {
-    private static final Identifier ROBE = new Identifier("minecraft", "textures/entity/wandering_trader.png");
+    private static final Identifier ROBE = Identifier.of("minecraft", "textures/entity/wandering_trader.png");
 
     public static void register() {
         EntityRendererRegistry.register(MasterRegistry.MASTER, MasterRenderer::new);

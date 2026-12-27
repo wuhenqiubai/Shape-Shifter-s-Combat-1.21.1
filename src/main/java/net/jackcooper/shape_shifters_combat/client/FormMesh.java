@@ -17,7 +17,7 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.cache.object.GeoVertex;
-import software.bernie.geckolib.util.RenderUtils;
+import software.bernie.geckolib.util.RenderUtil;
 
 /** A private form's drawable geometry, rebuilt with the model on resource reload. */
 final class FormMesh {
@@ -41,7 +41,7 @@ final class FormMesh {
     // Most SSC fullbright layers only contain the eyes. Only discard faces whose entire
     // sampling footprint is transparent on the current pack's static emissive texture.
     private GeoQuad[] luminousFaces(ResourceManager resources) {
-        var metadata = new Identifier(glow.getNamespace(), glow.getPath() + ".mcmeta");
+        var metadata = Identifier.of(glow.getNamespace(), glow.getPath() + ".mcmeta");
         if (resources.getResource(metadata).isPresent()) return faces;
         try (var stream = resources.open(glow); var image = NativeImage.read(stream)) {
             if (image.getFormat() != NativeImage.Format.RGBA || image.getWidth() > 512 || image.getHeight() > 512) {
@@ -114,8 +114,8 @@ final class FormMesh {
             Vector3f n = face.normal();
             for (GeoVertex vertex : face.vertices()) {
                 Vector3f p = vertex.position();
-                out.vertex(p.x, p.y, p.z, 1, 1, 1, 1, vertex.texU(), vertex.texV(),
-                        overlay, light, n.x, n.y, n.z);
+                out.vertex(p.x, p.y, p.z).color(1f, 1f, 1f, 1f).texture(vertex.texU(), vertex.texV())
+                        .overlay(overlay).light(light).normal(n.x, n.y, n.z);
             }
         }
     }
@@ -139,9 +139,9 @@ final class FormMesh {
             // Cube pivots and rotations are fixed in bone space, even on animated bones.
             for (var cube : bone.getCubes()) {
                 local.push();
-                RenderUtils.translateToPivotPoint(local, cube);
-                RenderUtils.rotateMatrixAroundCube(local, cube);
-                RenderUtils.translateAwayFromPivotPoint(local, cube);
+                RenderUtil.translateToPivotPoint(local, cube);
+                RenderUtil.rotateMatrixAroundCube(local, cube);
+                RenderUtil.translateAwayFromPivotPoint(local, cube);
                 var entry = local.peek();
                 for (var face : cube.quads()) {
                     if (face == null) continue;
@@ -174,8 +174,8 @@ final class FormMesh {
             var positions = entry.getPositionMatrix().set(parent.getPositionMatrix());
             var directions = entry.getNormalMatrix().set(parent.getNormalMatrix());
             // Match GeckoLib's prepMatrixForBone order, reusing the quaternion for each axis.
-            RenderUtils.translateMatrixToBone(local, bone);
-            RenderUtils.translateToPivotPoint(local, bone);
+            RenderUtil.translateMatrixToBone(local, bone);
+            RenderUtil.translateToPivotPoint(local, bone);
             if (bone.getRotZ() != 0) local.multiply(rotation.rotationZ(bone.getRotZ()));
             if (bone.getRotY() != 0) local.multiply(rotation.rotationY(bone.getRotY()));
             if (bone.getRotX() != 0) local.multiply(rotation.rotationX(bone.getRotX()));
@@ -188,8 +188,8 @@ final class FormMesh {
                     float largest = Math.max(y * z, Math.max(x * z, x * y));
                     if (largest > 0) directions.scale(y * z / largest, x * z / largest, x * y / largest);
                 }
-            } else RenderUtils.scaleMatrixForBone(local, bone);
-            RenderUtils.translateAwayFromPivotPoint(local, bone);
+            } else RenderUtil.scaleMatrixForBone(local, bone);
+            RenderUtil.translateAwayFromPivotPoint(local, bone);
             for (Point p : corners) positions.transformPosition(p.local, p.posed);
             for (Point n : normals) {
                 directions.transform(n.local, n.posed);

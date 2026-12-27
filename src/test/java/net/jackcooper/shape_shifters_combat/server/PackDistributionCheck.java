@@ -59,7 +59,7 @@ public final class PackDistributionCheck {
         var lanternZip = zip(lantern);
         var first = new PackStack.Layer("01.zip", file(RULES, "{\"starting_gold\":31}"));
         var second = new PackStack.Layer("02.zip", lanternZip);
-        var standard = new Catalog.Patch("server rules", new Identifier("shape_shifters_combat:shape_shifters_combat/rules.json"),
+        var standard = new Catalog.Patch("server rules", Identifier.of("shape_shifters_combat:shape_shifters_combat/rules.json"),
                 "{\"life\":45}");
         var stack = new PackStack(new PackStack.Policy(true, 8), List.of(standard), List.of(first, second));
         var base = stack.server;

@@ -31,9 +31,9 @@ public final class MasterEntity extends MobEntity {
 
     @Override
     public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason reason,
-                                 EntityData data, NbtCompound nbt) {
+                                 EntityData data) {
         if (reason == SpawnReason.COMMAND || reason == SpawnReason.STRUCTURE) setPersistent();
-        return super.initialize(world, difficulty, reason, data, nbt);
+        return super.initialize(world, difficulty, reason, data);
     }
 
     @Override
@@ -42,7 +42,7 @@ public final class MasterEntity extends MobEntity {
     }
 
     @Override
-    public boolean canBeLeashedBy(PlayerEntity player) {
+    public boolean canBeLeashed() {
         return false;
     }
 

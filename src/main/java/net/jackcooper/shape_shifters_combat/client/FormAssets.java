@@ -35,22 +35,22 @@ record FormAssets(Identifier model, Identifier texture, Map<String, String> extr
                     .forEach(entry -> extra.put(entry.getKey(), entry.getValue().getAsString()));
             Motions motion = Motions.valueOf(form.style.motion().name());
             var style = form.style;
-            return new FormAssets(new Identifier(JsonHelper.getString(file, "model")),
-                    style.texture() != null ? style.texture() : new Identifier(JsonHelper.getString(file, "texture")), Map.copyOf(extra),
+            return new FormAssets(Identifier.of(JsonHelper.getString(file, "model")),
+                    style.texture() != null ? style.texture() : Identifier.of(JsonHelper.getString(file, "texture")), Map.copyOf(extra),
                     style.idle() != null ? style.idle() : motion.idle,
                     style.walk() != null ? style.walk() : motion.walk,
                     style.attack() != null ? style.attack() : motion.attack,
                     style.cast() != null ? style.cast() : motion.cast,
                     motion == Motions.BLOCKBENCH ? null : optional(file, "fullbright_texture"),
                     optional(file, "overlay"), optional(file, "emissive_overlay"),
-                    motion == Motions.BLOCKBENCH ? new Identifier(JsonHelper.getString(file, "animations")) : null, rig);
+                    motion == Motions.BLOCKBENCH ? Identifier.of(JsonHelper.getString(file, "animations")) : null, rig);
         } catch (IOException | RuntimeException cause) {
             throw new IllegalStateException("Cannot read " + config + " for " + form.id, cause);
         }
     }
 
     private static Identifier optional(JsonObject file, String field) {
-        return file.has(field) ? new Identifier(JsonHelper.getString(file, field)) : null;
+        return file.has(field) ? Identifier.of(JsonHelper.getString(file, field)) : null;
     }
 
     // PlayerAnimationRegistry uses clip names. The Blockbench rigs have their own animation files.
@@ -67,10 +67,10 @@ record FormAssets(Identifier model, Identifier texture, Map<String, String> extr
         final Identifier idle, walk, attack, cast;
 
         Motions(String namespace, String idle, String walk, String attack, String cast) {
-            this.idle = idle == null ? null : new Identifier(namespace, idle);
-            this.walk = walk == null ? null : new Identifier(namespace, walk);
-            this.attack = attack == null ? null : new Identifier(namespace, attack);
-            this.cast = cast == null ? null : new Identifier(namespace, cast);
+            this.idle = idle == null ? null : Identifier.of(namespace, idle);
+            this.walk = walk == null ? null : Identifier.of(namespace, walk);
+            this.attack = attack == null ? null : Identifier.of(namespace, attack);
+            this.cast = cast == null ? null : Identifier.of(namespace, cast);
         }
     }
 }

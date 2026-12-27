@@ -37,7 +37,7 @@ public final class CombatDataCheck {
         try (var files = Files.walk(path)) {
             for (Path file : files.filter(f -> f.getFileName().toString().endsWith(".json")).sorted().toList()) {
                 String id = path.relativize(file).toString().replace('\\', '/').replaceFirst("/", ":");
-                builder.apply(new Identifier(id), Files.readString(file));
+                builder.apply(Identifier.of(id), Files.readString(file));
             }
         }
         return builder;
@@ -46,7 +46,7 @@ public final class CombatDataCheck {
     private static void reject(String path, String patch, String message) {
         try {
             var builder = new Catalog.Builder();
-            builder.apply(new Identifier(MOD + "shape_shifters_combat/" + path + ".json"), patch);
+            builder.apply(Identifier.of(MOD + "shape_shifters_combat/" + path + ".json"), patch);
             builder.build();
             throw new AssertionError("accepted invalid " + path);
         } catch (IllegalArgumentException error) {
@@ -59,7 +59,7 @@ public final class CombatDataCheck {
     }
 
     private static Identifier file(String path) {
-        return new Identifier(MOD + "shape_shifters_combat/" + path + ".json");
+        return Identifier.of(MOD + "shape_shifters_combat/" + path + ".json");
     }
 
     private static void defaults() {
@@ -233,13 +233,13 @@ public final class CombatDataCheck {
         check(s.coins == 30 + 7 + 9 && s.freeRolls == 0, "draw earns interest on the new balance");
 
         var builder = new Catalog.Builder();
-        Identifier rules = new Identifier(MOD + "shape_shifters_combat/rules.json");
+        Identifier rules = Identifier.of(MOD + "shape_shifters_combat/rules.json");
         builder.apply(rules, "{\"interest_per\":5,\"interest_amount\":3,\"interest_cap\":8}");
         Catalog custom = builder.build();
         check(custom.rules.interest(10, 2, List.of()) == 6 && custom.rules.interest(15, 2, List.of()) == 8,
                 "custom rate and cap");
         builder.apply(rules, "{\"interest_cap\":0}");
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/cards/savings.json"), """
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/cards/savings.json"), """
                 {"description":"test","effects":[{"on":"round","once":"player","when":{"every_round":2},
                  "actions":[{"op":"gold","amount":1},{"op":"interest","per":10,"amount":1,"cap":3}]}]}
                 """);
@@ -337,9 +337,9 @@ public final class CombatDataCheck {
         UUID player = UUID.randomUUID();
         Match old = new Match(List.of("one"), List.of(player), initial);
         var changes = sample(path);
-        changes.apply(new Identifier("frostbound:shape_shifters_combat/forms/bell_fox.json"), "{\"health\":199}");
-        changes.apply(new Identifier(MOD + "shape_shifters_combat/skills/blink.json"), "{\"params\":{\"damage\":345}}");
-        changes.apply(new Identifier(MOD + "shape_shifters_combat/rules.json"), "{\"starting_gold\":19,\"interest_per\":5}");
+        changes.apply(Identifier.of("frostbound:shape_shifters_combat/forms/bell_fox.json"), "{\"health\":199}");
+        changes.apply(Identifier.of(MOD + "shape_shifters_combat/skills/blink.json"), "{\"params\":{\"damage\":345}}");
+        changes.apply(Identifier.of(MOD + "shape_shifters_combat/rules.json"), "{\"starting_gold\":19,\"interest_per\":5}");
         Catalog next = changes.build();
         Match fresh = new Match(List.of("one"), List.of(player), next);
         check(old.view(player).coins() == 12 && old.view(player).shop()[0].hp == 156, "old match retained");
@@ -445,14 +445,14 @@ public final class CombatDataCheck {
 
     private static void lethalRetaliation() {
         var builder = new Catalog.Builder();
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/skills/taunt.json"), """
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/skills/taunt.json"), """
                 {"effects":[{"on":"hurt","actions":[{"op":"damage","target":"enemy","amount":1000}]}]}
                 """);
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/forms/orcafis.json"), "{\"attack\":20}");
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/skills/mend.json"), """
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/forms/orcafis.json"), "{\"attack\":20}");
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/skills/mend.json"), """
                 {"effects":[{"on":"passive","actions":[{"op":"song_percent","amount":40}]}]}
                 """);
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/skills/ripple.json"), """
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/skills/ripple.json"), """
                 {"effects":[{"on":"passive","actions":[{"op":"charge","amount":2}]}]}
                 """);
         Catalog book = builder.build();
@@ -526,7 +526,7 @@ public final class CombatDataCheck {
 
     private static void crowdedFront() {
         var builder = new Catalog.Builder();
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/forms/fox.json"),
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/forms/fox.json"),
                 "{\"health\":5000,\"attack\":1}");
         Catalog book = builder.build();
         Piece fox = new Piece(book.forms.get(MOD + "fox"), 1);
@@ -568,9 +568,9 @@ public final class CombatDataCheck {
 
     private static Battle summonDuel(String summoner, int health, String opponent, int enemyHealth, int seconds) {
         var builder = new Catalog.Builder();
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/forms/" + summoner + ".json"), "{\"health\":" + health + "}");
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/forms/" + opponent + ".json"), "{\"health\":" + enemyHealth + "}");
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/rules.json"), "{\"battle_seconds\":" + seconds + "}");
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/forms/" + summoner + ".json"), "{\"health\":" + health + "}");
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/forms/" + opponent + ".json"), "{\"health\":" + enemyHealth + "}");
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/rules.json"), "{\"battle_seconds\":" + seconds + "}");
         Catalog book = builder.build();
         Squad a = team(book, "near"), b = team(book, "far");
         a.slots[15] = new Piece(book.forms.get(MOD + summoner), 1);
@@ -733,7 +733,7 @@ public final class CombatDataCheck {
 
     private static void visibleBonds() {
         var builder = new Catalog.Builder();
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/rules.json"), """
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/rules.json"), """
                 {"starting_level":5,"starting_gold":20,"draft_rounds":[],"first_plan_seconds":1,
                  "battle_seconds":3,"result_ticks":2,"opening_shop":[["shape_shifters_combat:axolotl"],
                  ["shape_shifters_combat:aling"],["shape_shifters_combat:snow"],
@@ -790,7 +790,7 @@ public final class CombatDataCheck {
 
     private static void spectators() {
         Catalog.Builder builder = new Catalog.Builder();
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/rules.json"),
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/rules.json"),
                 "{\"life\":1,\"first_plan_seconds\":1,\"plan_seconds\":1,\"battle_seconds\":1,\"result_ticks\":1}");
         UUID person = new UUID(4, 1);
         Match game = new Match(List.of("A"), List.of(person), builder.build(), new Random(45));
@@ -824,7 +824,7 @@ public final class CombatDataCheck {
 
     private static void commandUpdates() {
         var builder = new Catalog.Builder();
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/rules.json"),
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/rules.json"),
                 "{\"life\":1,\"first_plan_seconds\":1,\"result_ticks\":1,\"draft_rounds\":[]}");
         List<UUID> ids = new ArrayList<>();
         for (int i = 0; i < 8; i++) ids.add(new UUID(9, i));
@@ -914,7 +914,7 @@ public final class CombatDataCheck {
         shop(pack);
         battle(pack);
         editions(path, pack);
-        builder.apply(new Identifier(MOD + "shape_shifters_combat/forms/spider.json"), "{\"health\":1}");
+        builder.apply(Identifier.of(MOD + "shape_shifters_combat/forms/spider.json"), "{\"health\":1}");
         rewards(builder.build());
         System.out.println("Matchmaking, room readiness, random pairs, master seat, settings and spectating passed.");
         System.out.println("Combat definitions, sample pack, battle, upgrade, validation, reload and wire checks passed.");

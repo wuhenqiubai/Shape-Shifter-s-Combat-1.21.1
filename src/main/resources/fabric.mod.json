@@ -16,11 +16,11 @@
     "client": ["net.jackcooper.shape_shifters_combat.client.ShapeShiftersCombatClient"]
   },
   "depends": {
-    "fabricloader": ">=0.16.10",
-    "minecraft": "1.20.1",
-    "java": ">=17",
-    "fabric-api": ">=0.92.3",
-    "player-animator": ">=1.0.2-rc1",
+    "fabricloader": ">=0.14.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": ">=0.116.1",
+    "player_animation_library": ">=1.0.11",
     "geckolib": ">=4.8.4",
     "shape-shifter-curse": ">=1.10.0",
     "ssc_addon": ">=8.2.0-dev.21"

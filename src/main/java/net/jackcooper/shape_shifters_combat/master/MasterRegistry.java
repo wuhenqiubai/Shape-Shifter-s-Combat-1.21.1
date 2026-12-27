@@ -20,7 +20,7 @@ public final class MasterRegistry {
     private MasterRegistry() {}
 
     public static void register() {
-        Registry.register(Registries.ENTITY_TYPE, new Identifier(ShapeShiftersCombat.MOD_ID, "master"), MASTER);
+        Registry.register(Registries.ENTITY_TYPE, Identifier.of(ShapeShiftersCombat.MOD_ID, "master"), MASTER);
         FabricDefaultAttributeRegistry.register(MASTER, MobEntity.createMobAttributes()
                 .add(EntityAttributes.GENERIC_MAX_HEALTH, 32.0)
                 .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 1.0));

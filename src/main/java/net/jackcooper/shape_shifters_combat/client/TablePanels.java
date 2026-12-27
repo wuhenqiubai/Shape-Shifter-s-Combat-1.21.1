@@ -55,13 +55,12 @@ final class TablePanels {
         try {
             RenderSystem.setShader(GameRenderer::getPositionTexProgram);
             RenderSystem.setShaderTexture(0, panels.getColorAttachment());
-            var b = Tessellator.getInstance().getBuffer();
-            b.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
-            b.vertex(0, h, 0).texture(0, 0).next();
-            b.vertex(w, h, 0).texture(1, 0).next();
-            b.vertex(w, 0, 0).texture(1, 1).next();
-            b.vertex(0, 0, 0).texture(0, 1).next();
-            BufferRenderer.drawWithGlobalProgram(b.end());
+            var buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+            buffer.vertex(0, h, 0).texture(0, 0);
+            buffer.vertex(w, h, 0).texture(1, 0);
+            buffer.vertex(w, 0, 0).texture(1, 1);
+            buffer.vertex(0, 0, 0).texture(0, 1);
+            BufferRenderer.drawWithGlobalProgram(buffer.end());
         } finally {
             RenderSystem.enableDepthTest();
             RenderSystem.defaultBlendFunc();

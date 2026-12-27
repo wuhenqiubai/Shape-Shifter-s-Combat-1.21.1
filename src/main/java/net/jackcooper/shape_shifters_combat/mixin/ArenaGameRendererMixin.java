@@ -3,7 +3,7 @@ package net.jackcooper.shape_shifters_combat.mixin;
 import net.jackcooper.shape_shifters_combat.client.ArenaScene;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.render.RenderTickCounter;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,7 +16,7 @@ abstract class ArenaGameRendererMixin {
     @Shadow public abstract Camera getCamera();
 
     @Inject(method = "renderWorld", at = @At("HEAD"))
-    private void shape_shifters_combat$beginFrame(float delta, long limit, MatrixStack matrices, CallbackInfo ci) {
+    private void shape_shifters_combat$beginFrame(RenderTickCounter tickCounter, CallbackInfo ci) {
         ArenaScene.begin();
     }
 
@@ -25,7 +25,7 @@ abstract class ArenaGameRendererMixin {
     @Inject(method = "renderWorld", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/render/Camera;update(Lnet/minecraft/world/BlockView;Lnet/minecraft/entity/Entity;ZZF)V",
             shift = At.Shift.AFTER))
-    private void shape_shifters_combat$positionCamera(float delta, long limit, MatrixStack matrices, CallbackInfo ci) {
+    private void shape_shifters_combat$positionCamera(RenderTickCounter tickCounter, CallbackInfo ci) {
         if (!ArenaScene.rendering()) return;
         Camera camera = getCamera();
         // Iris checks this flag before its separate solid and translucent hand passes.
@@ -35,7 +35,7 @@ abstract class ArenaGameRendererMixin {
     }
 
     @Inject(method = "renderWorld", at = @At("RETURN"))
-    private void shape_shifters_combat$endFrame(float delta, long limit, MatrixStack matrices, CallbackInfo ci) {
+    private void shape_shifters_combat$endFrame(RenderTickCounter tickCounter, CallbackInfo ci) {
         ArenaScene.end();
     }
 

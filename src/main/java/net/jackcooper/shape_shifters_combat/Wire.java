@@ -2,15 +2,20 @@ package net.jackcooper.shape_shifters_combat;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
-import com.google.gson.JsonSerializer;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializationContext;
+import com.google.gson.JsonSerializer;
+import java.lang.reflect.Type;
 import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shape_shifters_combat.game.Board;
 import net.jackcooper.shape_shifters_combat.game.Bond;
 import net.jackcooper.shape_shifters_combat.game.Card;
@@ -18,18 +23,24 @@ import net.jackcooper.shape_shifters_combat.game.Catalog;
 import net.jackcooper.shape_shifters_combat.game.Form;
 import net.jackcooper.shape_shifters_combat.game.Piece;
 import net.jackcooper.shape_shifters_combat.game.RoomSettings;
+import net.jackcooper.shape_shifters_combat.network.ChannelPackets;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.PlainTextContent;
 import net.minecraft.text.Text;
+import net.minecraft.text.TextContent;
+import net.minecraft.text.TranslatableTextContent;
 import net.minecraft.util.Identifier;
 
 public final class Wire {
-    public static final Identifier ACTION = new Identifier(ShapeShiftersCombat.MOD_ID, "command_v2");
-    public static final Identifier STATE = new Identifier(ShapeShiftersCombat.MOD_ID, "state_v2");
-    public static final Identifier PROMOTIONS = new Identifier(ShapeShiftersCombat.MOD_ID, "promotions_v2");
+    public static final Identifier ACTION = Identifier.of(ShapeShiftersCombat.MOD_ID, "command_v2");
+    public static final Identifier STATE = Identifier.of(ShapeShiftersCombat.MOD_ID, "state_v2");
+    public static final Identifier PROMOTIONS = Identifier.of(ShapeShiftersCombat.MOD_ID, "promotions_v2");
     // Keep translatable components intact until each viewer resolves them in their own language.
+    private static final TextAdapter TEXT = new TextAdapter();
     private static final Gson JSON = new GsonBuilder()
-            .registerTypeAdapter(Text.class, (JsonSerializer<Text>) (text, type, context) -> Text.Serializer.toJsonTree(text))
+            .registerTypeHierarchyAdapter(Text.class, TEXT)
             .registerTypeAdapter(Form.class, (JsonSerializer<Form>) (form, type, context) -> new JsonPrimitive(form.id))
             .registerTypeAdapter(Card.class, (JsonSerializer<Card>) (card, type, context) -> new JsonPrimitive(card.id))
             .create();
@@ -46,7 +57,7 @@ public final class Wire {
 
     public static Gson decoder(Catalog book) {
         return new GsonBuilder()
-                .registerTypeAdapter(Text.class, (JsonDeserializer<Text>) (text, type, context) -> Text.Serializer.fromJson(text))
+                .registerTypeHierarchyAdapter(Text.class, TEXT)
                 .registerTypeAdapter(Form.class, resolve(book.forms))
                 .registerTypeAdapter(Card.class, resolve(book.cards))
                 .create();
@@ -104,7 +115,7 @@ public final class Wire {
     public static void sendPromotions(ServerPlayerEntity player, UUID room, List<Promotion> events) {
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeUuid(room).writeString(JSON.toJson(events), 131072);
-        ServerPlayNetworking.send(player, PROMOTIONS, buf);
+        ChannelPackets.send(player, PROMOTIONS, buf);
     }
 
     public static Command read(PacketByteBuf buf) {
@@ -124,7 +135,73 @@ public final class Wire {
         buf.writeBoolean(initial != null);
         if (initial != null) buf.writeString(initial.encoded, Catalog.MAX_CHARS);
         buf.writeString(encode(new State(room, open, lobby, game)), 131072);
-        ServerPlayNetworking.send(player, STATE, buf);
+        ChannelPackets.send(player, STATE, buf);
+    }
+
+    // 1.21's Text.Serializer goes through registry codecs; keep wire text codec registry-free and headless-safe.
+    private static final class TextAdapter implements JsonSerializer<Text>, JsonDeserializer<Text> {
+        @Override
+        public JsonElement serialize(Text text, Type type, JsonSerializationContext context) {
+            JsonObject out = new JsonObject();
+            TextContent content = text.getContent();
+            if (content instanceof TranslatableTextContent translatable) {
+                out.addProperty("translate", translatable.getKey());
+                if (translatable.getFallback() != null) out.addProperty("fallback", translatable.getFallback());
+                Object[] args = translatable.getArgs();
+                if (args.length > 0) {
+                    JsonArray with = new JsonArray();
+                    for (Object arg : args) {
+                        if (arg instanceof Text nested) with.add(serialize(nested, type, context));
+                        else if (arg instanceof Number number) with.add(new JsonPrimitive(number));
+                        else if (arg instanceof Boolean bool) with.add(new JsonPrimitive(bool));
+                        else with.add(new JsonPrimitive(String.valueOf(arg)));
+                    }
+                    out.add("with", with);
+                }
+            } else if (content instanceof PlainTextContent plain) {
+                if (!plain.string().isEmpty()) out.addProperty("text", plain.string());
+            } else {
+                out.addProperty("text", text.getString());
+            }
+            if (!text.getSiblings().isEmpty()) {
+                JsonArray extra = new JsonArray();
+                for (Text sibling : text.getSiblings()) extra.add(serialize(sibling, type, context));
+                out.add("extra", extra);
+            }
+            return out;
+        }
+
+        @Override
+        public Text deserialize(JsonElement json, Type type, JsonDeserializationContext context) {
+            if (json.isJsonPrimitive()) return Text.literal(json.getAsString());
+            JsonObject obj = json.getAsJsonObject();
+            MutableText text;
+            if (obj.has("translate")) {
+                String key = obj.get("translate").getAsString();
+                String fallback = obj.has("fallback") ? obj.get("fallback").getAsString() : null;
+                Object[] args = new Object[0];
+                if (obj.has("with") && obj.get("with").isJsonArray()) {
+                    JsonArray array = obj.getAsJsonArray("with");
+                    args = new Object[array.size()];
+                    for (int i = 0; i < args.length; i++) {
+                        JsonElement arg = array.get(i);
+                        if (arg.isJsonObject()) args[i] = deserialize(arg, type, context);
+                        else if (arg.isJsonPrimitive()) {
+                            JsonPrimitive primitive = arg.getAsJsonPrimitive();
+                            args[i] = primitive.isString() ? primitive.getAsString()
+                                    : primitive.isNumber() ? primitive.getAsNumber() : primitive.getAsBoolean();
+                        } else args[i] = arg.toString();
+                    }
+                }
+                text = fallback == null ? Text.translatable(key, args) : Text.translatableWithFallback(key, fallback, args);
+            } else {
+                text = Text.literal(obj.has("text") ? obj.get("text").getAsString() : "");
+            }
+            if (obj.has("extra")) {
+                for (JsonElement extra : obj.getAsJsonArray("extra")) text.append(deserialize(extra, type, context));
+            }
+            return text;
+        }
     }
 
     private Wire() {}

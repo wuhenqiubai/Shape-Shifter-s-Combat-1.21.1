@@ -2,13 +2,21 @@ package net.jackcooper.shape_shifters_combat.client;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
-import dev.kosmx.playerAnim.core.data.KeyframeAnimation;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.zigythebird.playeranim.animation.PlayerAnimResources;
+import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.AnimationController;
+import com.zigythebird.playeranimcore.animation.AnimationData;
+import com.zigythebird.playeranimcore.animation.keyframe.BoneAnimation;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
+import com.zigythebird.playeranimcore.enums.PlayState;
+import com.zigythebird.playeranimcore.loading.UniversalAnimLoader;
+import com.zigythebird.playeranimcore.math.Vec3f;
+import com.zigythebird.playeranimcore.molang.MolangLoader;
 import net.jackcooper.shape_shifters_combat.game.Form;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
@@ -32,24 +40,60 @@ final class FormMotion {
     // A player stores a whole-tick cursor. Share those cursors across units and only set the
     // fractional part while sampling; never copy or resample the animation's keyframes.
     private static final class Track {
-        final KeyframeAnimation clip;
-        final Map<Integer, KeyframeAnimationPlayer> frames = new HashMap<>();
+        final Animation clip;
+        final boolean looping;
+        final Map<Integer, Sampler> frames = new HashMap<>();
 
         Track(Identifier id) {
-            clip = PlayerAnimationRegistry.getAnimationOptional(id).orElseThrow(
+            clip = PlayerAnimResources.getAnimationOptional(id).orElseThrow(
                     () -> new IllegalStateException("Missing SSC PlayerAnimator track " + id));
+            looping = clip.loopType() != Animation.LoopType.PLAY_ONCE
+                    && clip.loopType() != Animation.LoopType.HOLD_ON_LAST_FRAME;
         }
 
-        KeyframeAnimationPlayer at(float tick) {
-            float length = Math.max(1, clip.endTick);
-            float t = clip.isInfinite ? tick % length : Math.min(tick, length);
+        Sampler at(float tick) {
+            float length = Math.max(1, clip.length());
+            float t = looping ? tick % length : Math.min(tick, length);
+            if (!looping && t >= length) t = Math.nextDown(length);
             int i = (int) t;
-            var player = frames.computeIfAbsent(i, n -> new KeyframeAnimationPlayer(clip, n));
-            player.setupAnim(t - i);
+            var player = frames.computeIfAbsent(i, n -> new Sampler(clip, n));
+            player.setupAnim(new AnimationData(0, t - i));
             return player;
         }
 
         static Track of(Identifier id) { return id == null ? null : TRACKS.computeIfAbsent(id, Track::new); }
+    }
+
+    // Samples a PAL clip through a private controller, without attaching to a real player.
+    private static final class Sampler extends AnimationController {
+        private final Animation clip;
+
+        Sampler(Animation clip, int startTick) {
+            super((controller, state, setter) -> PlayState.STOP, MolangLoader::createNewEngine);
+            this.clip = clip;
+            for (String bone : clip.boneAnimations().keySet()) registerPlayerAnimBone(bone);
+            triggerAnimation(clip, startTick);
+        }
+
+        @Override public void registerBones() {}
+
+        @Override public Vec3f getBonePosition(String name) { return Vec3f.ZERO; }
+
+        @Override
+        public PlayerAnimBone get3DTransform(PlayerAnimBone bone) {
+            float x = bone.positionX, y = bone.positionY, z = bone.positionZ;
+            float pitch = bone.rotX, yaw = bone.rotY, roll = bone.rotZ;
+            PlayerAnimBone result = super.get3DTransform(bone);
+            BoneAnimation anim = clip.getBone(bone.getName());
+            if (anim == null) return result;
+            if (anim.positionKeyFrames().xKeyframes().isEmpty()) result.positionX = x;
+            if (anim.positionKeyFrames().yKeyframes().isEmpty()) result.positionY = y;
+            if (anim.positionKeyFrames().zKeyframes().isEmpty()) result.positionZ = z;
+            if (anim.rotationKeyFrames().xKeyframes().isEmpty()) result.rotX = pitch;
+            if (anim.rotationKeyFrames().yKeyframes().isEmpty()) result.rotY = yaw;
+            if (anim.rotationKeyFrames().zKeyframes().isEmpty()) result.rotZ = roll;
+            return result;
+        }
     }
 
     private record Joint(String part, GeoBone bone, float pivotX, float pivotY) {}
@@ -101,7 +145,7 @@ final class FormMotion {
     }
 
     private void bind(String part, GeoBone bone, float x, float y) {
-        if (bone != null) joints.add(new Joint(part, bone, x, y));
+        if (bone != null) joints.add(new Joint(UniversalAnimLoader.getCorrectPlayerBoneName(part), bone, x, y));
     }
 
     void apply(MatrixStack m, float time, float stride, float moving, float attack, boolean skill, float hurt) {
@@ -109,7 +153,7 @@ final class FormMotion {
         var gait = moving > 0 ? walk.at(stride * 20) : null;
         Track action = skill ? cast : archer ? null : strike;
         float phase = archer && skill ? FallenBow.summonPhase(attack) : attack;
-        var hit = phase < 0 || action == null ? null : action.at(phase * action.clip.endTick);
+        var hit = phase < 0 || action == null ? null : action.at(phase * Math.max(1, action.clip.length()));
         float weight = hit == null ? 0 : Math.min(1, Math.min(phase * 12, (1 - phase) * 7));
         float breath = MathHelper.sin(time * 3.15f) * (1 - moving);
         for (Joint j : joints) {
@@ -169,19 +213,14 @@ final class FormMotion {
         return from + MathHelper.wrapDegrees((to - from) * MathHelper.DEGREES_PER_RADIAN) * MathHelper.RADIANS_PER_DEGREE * weight;
     }
 
-    private void sample(KeyframeAnimationPlayer player, Joint j, float weight) {
-        // Use PlayerAnimator's own axis interpolation without boxing six floats into vectors.
-        var part = player.bodyParts.get(j.part);
-        float x = j.pivotX, y = j.pivotY, z = 0;
-        float pitch = 0, yaw = 0, roll = 0;
-        if (part != null && part.part != null) {
-            x = part.x.getValueAtCurrentTick(x);
-            y = part.y.getValueAtCurrentTick(y);
-            z = part.z.getValueAtCurrentTick(z);
-            pitch = part.pitch.getValueAtCurrentTick(pitch);
-            yaw = part.yaw.getValueAtCurrentTick(yaw);
-            roll = part.roll.getValueAtCurrentTick(roll);
-        }
+    private void sample(Sampler player, Joint j, float weight) {
+        // Use PAL's own axis interpolation without boxing six floats into vectors.
+        var target = new PlayerAnimBone(j.part);
+        target.positionX = j.pivotX;
+        target.positionY = j.pivotY;
+        var part = player.get3DTransform(target);
+        float x = part.positionX, y = part.positionY, z = part.positionZ;
+        float pitch = part.rotX, yaw = part.rotY, roll = part.rotZ;
         if (weight == 1) {
             pose[0] = x; pose[1] = y; pose[2] = z;
             pose[3] = pitch; pose[4] = yaw; pose[5] = roll;

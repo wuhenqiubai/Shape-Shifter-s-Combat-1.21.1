@@ -23,7 +23,7 @@ final class SkillEffects {
     private static final RenderLayer SOUL = emissive("particle/soul_fire_flame");
     private static final RenderLayer FIRE = emissive("particle/flame");
     private static final RenderLayer ARROW = RenderLayer.getEntityCutoutNoCull(
-            new Identifier("minecraft", "textures/entity/projectiles/arrow.png"));
+            Identifier.of("minecraft", "textures/entity/projectiles/arrow.png"));
     private static final float TURN = 2 * MathHelper.PI;
     private static final float RING = 2.1f;
     // The local animation clock advances 0.30 seconds per server step, even in slow motion.
@@ -45,7 +45,7 @@ final class SkillEffects {
     }
 
     private static RenderLayer texture(String namespace, String path) {
-        return RenderLayer.getEntityTranslucent(new Identifier(namespace, "textures/" + path + ".png"));
+        return RenderLayer.getEntityTranslucent(Identifier.of(namespace, "textures/" + path + ".png"));
     }
 
     private record Impact(int cell, Form form, boolean skill, float start) {}
@@ -94,7 +94,7 @@ final class SkillEffects {
 
 
     private static RenderLayer emissive(String texture) {
-        return RenderLayer.getEntityTranslucentEmissive(new Identifier("minecraft", "textures/" + texture + ".png"));
+        return RenderLayer.getEntityTranslucentEmissive(Identifier.of("minecraft", "textures/" + texture + ".png"));
     }
 
     // Render in the board pass, below the models, using the same interpolated positions as their shadows.
@@ -710,6 +710,6 @@ final class SkillEffects {
 
     private static void vertex(MatrixStack.Entry m, VertexConsumer out, float x, float y, float z, float u, float v, int argb) {
         out.vertex(m.getPositionMatrix(), x, y, z).color(argb).texture(u, v).overlay(OverlayTexture.DEFAULT_UV)
-                .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(m.getNormalMatrix(), 0, 1, 0).next();
+                .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(m, 0, 1, 0);
     }
 }

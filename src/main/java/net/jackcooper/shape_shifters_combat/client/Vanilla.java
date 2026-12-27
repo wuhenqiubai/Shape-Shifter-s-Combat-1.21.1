@@ -1,6 +1,7 @@
 package net.jackcooper.shape_shifters_combat.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import it.unimi.dsi.fastutil.ints.IntIterator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -20,12 +21,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Divider;
+import net.minecraft.util.math.MathHelper;
 
 final class Vanilla {
-    static final Identifier WINDOW = new Identifier("minecraft", "textures/gui/demo_background.png");
-    private static final Identifier WIDGETS = new Identifier("minecraft", "textures/gui/widgets.png");
-    private static final Identifier ICONS = new Identifier("minecraft", "textures/gui/icons.png");
-    private static final Identifier WOOD = new Identifier("minecraft", "textures/block/spruce_planks.png");
+    static final Identifier WINDOW = Identifier.of("minecraft", "textures/gui/demo_background.png");
+    private static final Identifier WIDGETS = Identifier.of("minecraft", "textures/gui/widgets.png");
+    private static final Identifier ICONS = Identifier.of("minecraft", "textures/gui/icons.png");
+    private static final Identifier WOOD = Identifier.of("minecraft", "textures/block/spruce_planks.png");
     private static final Map<Item, ItemStack> ITEMS = new IdentityHashMap<>();
     private static final Map<Frame, Slice[]> FRAMES = new HashMap<>();
 
@@ -38,7 +41,64 @@ final class Vanilla {
 
         SliceCollector(DrawContext context, Frame f) {
             super(MinecraftClient.getInstance(), context.getVertexConsumers());
-            drawNineSlicedTexture(f.texture, 0, 0, f.width, f.height, f.edge, f.sourceWidth, f.sourceHeight, 0, f.v);
+            nineSlice(f.texture, 0, 0, f.width, f.height, f.edge, f.sourceWidth, f.sourceHeight, 0, f.v);
+        }
+
+        // 1.21 removed DrawContext.drawNineSlicedTexture; record the same nine-sliced rectangles here.
+        private void nineSlice(Identifier texture, int x, int y, int width, int height, int outer,
+                               int centerWidth, int centerHeight, int u, int v) {
+            int left = Math.min(outer, width / 2), right = left;
+            int top = Math.min(outer, height / 2), bottom = top;
+            if (width == centerWidth && height == centerHeight) {
+                drawTexture(texture, x, y, u, v, width, height);
+            } else if (height == centerHeight) {
+                drawTexture(texture, x, y, u, v, left, height);
+                repeat(texture, x + left, y, width - right - left, height,
+                        u + left, v, centerWidth - right - left, centerHeight);
+                drawTexture(texture, x + width - right, y, u + centerWidth - right, v, right, height);
+            } else if (width == centerWidth) {
+                drawTexture(texture, x, y, u, v, width, top);
+                repeat(texture, x, y + top, width, height - bottom - top,
+                        u, v + top, centerWidth, centerHeight - bottom - top);
+                drawTexture(texture, x, y + height - bottom, u, v + centerHeight - bottom, width, bottom);
+            } else {
+                drawTexture(texture, x, y, u, v, left, top);
+                repeat(texture, x + left, y, width - right - left, top,
+                        u + left, v, centerWidth - right - left, top);
+                drawTexture(texture, x + width - right, y, u + centerWidth - right, v, right, top);
+                drawTexture(texture, x, y + height - bottom, u, v + centerHeight - bottom, left, bottom);
+                repeat(texture, x + left, y + height - bottom, width - right - left, bottom,
+                        u + left, v + centerHeight - bottom, centerWidth - right - left, bottom);
+                drawTexture(texture, x + width - right, y + height - bottom,
+                        u + centerWidth - right, v + centerHeight - bottom, right, bottom);
+                repeat(texture, x, y + top, left, height - bottom - top,
+                        u, v + top, left, centerHeight - bottom - top);
+                repeat(texture, x + left, y + top, width - right - left, height - bottom - top,
+                        u + left, v + top, centerWidth - right - left, centerHeight - bottom - top);
+                repeat(texture, x + width - right, y + top, right, height - bottom - top,
+                        u + centerWidth - right, v + top, right, centerHeight - bottom - top);
+            }
+        }
+
+        private void repeat(Identifier texture, int x, int y, int width, int height, int u, int v,
+                            int textureWidth, int textureHeight) {
+            int px = x;
+            for (IntIterator xs = divider(width, textureWidth); xs.hasNext(); ) {
+                int w = xs.nextInt();
+                int u0 = u + (textureWidth - w) / 2;
+                int py = y;
+                for (IntIterator ys = divider(height, textureHeight); ys.hasNext(); ) {
+                    int h = ys.nextInt();
+                    int v0 = v + (textureHeight - h) / 2;
+                    drawTexture(texture, px, py, u0, v0, w, h);
+                    py += h;
+                }
+                px += w;
+            }
+        }
+
+        private static IntIterator divider(int sideLength, int textureSideLength) {
+            return new Divider(sideLength, MathHelper.ceilDiv(sideLength, textureSideLength));
         }
 
         @Override public void drawTexture(Identifier texture, int x, int y, int u, int v, int width, int height) {
@@ -62,13 +122,12 @@ final class Vanilla {
         RenderSystem.setShaderTexture(0, frame.texture);
         RenderSystem.setShader(GameRenderer::getPositionTexProgram);
         var matrix = context.getMatrices().peek().getPositionMatrix();
-        var buffer = Tessellator.getInstance().getBuffer();
-        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+        var buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
         for (Slice s : slices) {
-            buffer.vertex(matrix, s.x0, s.y0, 0).texture(s.u0, s.v0).next();
-            buffer.vertex(matrix, s.x0, s.y1, 0).texture(s.u0, s.v1).next();
-            buffer.vertex(matrix, s.x1, s.y1, 0).texture(s.u1, s.v1).next();
-            buffer.vertex(matrix, s.x1, s.y0, 0).texture(s.u1, s.v0).next();
+            buffer.vertex(matrix, s.x0, s.y0, 0).texture(s.u0, s.v0);
+            buffer.vertex(matrix, s.x0, s.y1, 0).texture(s.u0, s.v1);
+            buffer.vertex(matrix, s.x1, s.y1, 0).texture(s.u1, s.v1);
+            buffer.vertex(matrix, s.x1, s.y0, 0).texture(s.u1, s.v0);
         }
         BufferRenderer.drawWithGlobalProgram(buffer.end());
     }
@@ -126,7 +185,7 @@ final class Vanilla {
         var network = MinecraftClient.getInstance().getNetworkHandler();
         var entry = network == null ? null : network.getPlayerListEntry(name);
         if (entry == null) item(c, Items.PLAYER_HEAD, x, y, size);
-        else PlayerSkinDrawer.draw(c, entry.getSkinTexture(), x, y, size);
+        else PlayerSkinDrawer.draw(c, entry.getSkinTextures(), x, y, size);
     }
 
     static void heart(DrawContext c, int x, int y, int size) {

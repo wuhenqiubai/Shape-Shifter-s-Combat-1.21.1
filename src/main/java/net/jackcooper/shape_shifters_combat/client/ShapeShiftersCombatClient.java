@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.jackcooper.shape_shifters_combat.ShapeShiftersCombat;
@@ -14,6 +13,7 @@ import net.jackcooper.shape_shifters_combat.Wire.Seat;
 import net.jackcooper.shape_shifters_combat.Wire.View;
 import net.jackcooper.shape_shifters_combat.game.Catalog;
 import net.jackcooper.shape_shifters_combat.master.MasterRenderer;
+import net.jackcooper.shape_shifters_combat.network.ChannelPackets;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.resource.ResourceType;
@@ -46,14 +46,14 @@ public final class ShapeShiftersCombatClient implements ClientModInitializer {
         CombatModels.register();
         WorldFormVoices.load();
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
-            @Override public Identifier getFabricId() { return new Identifier(ShapeShiftersCombat.MOD_ID, "form_models"); }
+            @Override public Identifier getFabricId() { return Identifier.of(ShapeShiftersCombat.MOD_ID, "form_models"); }
             @Override public void reload(ResourceManager manager) {
                 ClientPacks.reload();
                 Garden.clear();
                 if (MinecraftClient.getInstance().currentScreen instanceof TableScreen table) table.reloadPanels();
             }
         });
-        ClientPlayNetworking.registerGlobalReceiver(Wire.STATE, (client, handler, buf, reply) -> {
+        ChannelPackets.registerGlobalReceiver(Wire.STATE, (client, handler, buf) -> {
             String initial = buf.readBoolean() ? buf.readString(Catalog.MAX_CHARS) : null;
             String json = buf.readString(131072);
             client.execute(() -> {
@@ -84,7 +84,7 @@ public final class ShapeShiftersCombatClient implements ClientModInitializer {
                 countdown(state);
             });
         });
-        ClientPlayNetworking.registerGlobalReceiver(Wire.PROMOTIONS, (client, handler, buf, reply) -> {
+        ChannelPackets.registerGlobalReceiver(Wire.PROMOTIONS, (client, handler, buf) -> {
             UUID room = buf.readUuid();
             String json = buf.readString(131072);
             client.execute(() -> {

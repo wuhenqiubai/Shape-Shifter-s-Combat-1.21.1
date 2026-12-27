@@ -5,11 +5,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shape_shifters_combat.PackWire;
 import net.jackcooper.shape_shifters_combat.PackWire.Op;
 import net.jackcooper.shape_shifters_combat.Wire.Mode;
 import net.jackcooper.shape_shifters_combat.game.PackFiles;
+import net.jackcooper.shape_shifters_combat.network.ChannelPackets;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -38,7 +38,7 @@ final class PackSessions {
     }
 
     static void register() {
-        ServerPlayNetworking.registerGlobalReceiver(PackWire.CHANNEL, (server, player, handler, buf, response) -> {
+        ChannelPackets.registerGlobalReceiver(PackWire.CHANNEL, (server, player, handler, buf) -> {
             PackWire.Packet packet;
             try {
                 packet = PackWire.read(buf, true);
@@ -75,7 +75,7 @@ final class PackSessions {
         UUID id = player.getUuid();
         var old = sessions.get(id);
         if (old != null && old.handler == player.networkHandler && old.room == room && old.pack == room.content()) return;
-        if (!ServerPlayNetworking.canSend(player, PackWire.CHANNEL)) {
+        if (!ChannelPackets.canSend(player, PackWire.CHANNEL)) {
             sessions.remove(id);
             return;
         }
@@ -114,13 +114,13 @@ final class PackSessions {
     }
 
     static Text issue(ServerPlayerEntity player) {
-        return !ServerPlayNetworking.canSend(player, PackWire.CHANNEL)
+        return !ChannelPackets.canSend(player, PackWire.CHANNEL)
                 ? Text.literal("请更新幻形者大战 / Update Shape Shifter's Combat")
                 : Text.translatable("shape_shifters_combat.sync.required");
     }
 
     private void send(PacketByteBuf buf) {
-        ServerPlayNetworking.send(handler.player, PackWire.CHANNEL, buf);
+        ChannelPackets.send(handler.player, PackWire.CHANNEL, buf);
     }
 
     private void error(String message) {

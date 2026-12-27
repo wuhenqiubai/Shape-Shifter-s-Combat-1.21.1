@@ -140,7 +140,7 @@ public record PackFiles(Catalog catalog, Map<Identifier, byte[]> assets) {
         if (!name.matches("assets/[a-z0-9_.-]+/pieces/[a-z0-9_./-]+\\.(geo\\.json|animation\\.json|png)")) {
             throw new IOException("Unsupported board pack file " + name);
         }
-        return new Identifier(name.substring("assets/".length()).replaceFirst("/", ":"));
+        return Identifier.of(name.substring("assets/".length()).replaceFirst("/", ":"));
     }
 
     /** Resolve references only after all enabled layers have been applied. */
@@ -170,7 +170,7 @@ public record PackFiles(Catalog catalog, Map<Identifier, byte[]> assets) {
                 continue;
             }
             if (path.matches("data/[a-z0-9_.-]+/shape_shifters_combat/[a-z0-9_./-]+\\.json")) {
-                Identifier id = new Identifier(path.substring(5).replaceFirst("/", ":"));
+                Identifier id = Identifier.of(path.substring(5).replaceFirst("/", ":"));
                 JsonObject patch = json(entry.getValue(), path);
                 builder.apply(id, patch.toString(), source);
                 if (checkStyle && id.getPath().startsWith("shape_shifters_combat/styles/") && !builder.customStyle(id)) {

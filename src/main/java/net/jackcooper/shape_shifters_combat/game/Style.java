@@ -38,7 +38,7 @@ public record Style(Form.Look preset, Identifier model, Motion motion, Identifie
                 for (String action : mapping.json.keySet()) clips.put(action, mapping.string(action));
             }
             return new Style(preset, file(d, "model", ".geo.json"), Motion.BLOCKBENCH, file(d, "texture", ".png"),
-                    d.has("voice") ? d.asset("voice") : new Identifier("minecraft", "block.amethyst_block.chime"),
+                    d.has("voice") ? d.asset("voice") : Identifier.of("minecraft", "block.amethyst_block.chime"),
                     d.has("pitch") ? pitch(d) : 1, null, null, null, null,
                     d.has("animations") ? file(d, "animations", ".animation.json") : null,
                     d.has("glow") ? file(d, "glow", ".png") : null, Map.copyOf(clips));

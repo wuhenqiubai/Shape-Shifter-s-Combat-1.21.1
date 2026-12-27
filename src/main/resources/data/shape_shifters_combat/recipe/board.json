@@ -13,5 +13,5 @@
     "C": {"item": "minecraft:copper_ingot"},
     "P": {"tag": "minecraft:planks"}
   },
-  "result": {"item": "shape_shifters_combat:board", "count": 1}
+  "result": {"id": "shape_shifters_combat:board", "count": 1}
 }

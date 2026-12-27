@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shape_shifters_combat.ShapeShiftersCombat;
 import net.jackcooper.shape_shifters_combat.Wire;
 import net.jackcooper.shape_shifters_combat.Wire.Directory;
@@ -27,6 +26,7 @@ import net.jackcooper.shape_shifters_combat.game.Catalog;
 import net.jackcooper.shape_shifters_combat.game.Form;
 import net.jackcooper.shape_shifters_combat.game.Piece;
 import net.jackcooper.shape_shifters_combat.game.RoomSettings;
+import net.jackcooper.shape_shifters_combat.network.ChannelPackets;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -198,7 +198,7 @@ final class TableScreen extends Screen {
     private void send(String action, int a, int b, String target) {
         if (("queue".equals(action) || "lobby_ready".equals(action) || "start".equals(action))
                 && !PackPanel.ready()) return;
-        ClientPlayNetworking.send(Wire.ACTION, Wire.write(new Wire.Command(room, action, a, b, target)));
+        ChannelPackets.sendToServer(Wire.ACTION, Wire.write(new Wire.Command(room, action, a, b, target)));
     }
 
     private float scale() { return Math.min(width / (float) W, height / (float) H); }
@@ -268,7 +268,7 @@ final class TableScreen extends Screen {
         court.renderWorld(m, buffers, game, previous, progress(now), animationTime(now), draggedSlot(), now);
     }
 
-    @Override public void render(DrawContext ctx, int mx, int my, float delta) {
+    @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         int side = (int) Math.ceil((width - W * scale()) * .5);
         int top = (int) Math.ceil((height - H * scale()) * .5);
         if (side > 0) {
@@ -284,8 +284,8 @@ final class TableScreen extends Screen {
         // Keep popups inside the GUI depth range at high resolutions.
         m.translate((width - W * scale()) * .5f, (height - H * scale()) * .5f, 60);
         m.scale(scale(), scale(), 1);
-        mouseX = ux(mx);
-        mouseY = uy(my);
+        mouseX = ux(mouseX);
+        mouseY = uy(mouseY);
         controls.clear();
         tooltip = null;
         tooltipUnit = null;
@@ -1527,9 +1527,7 @@ final class TableScreen extends Screen {
     @Override public void tick() {
         super.tick();
         audio.tick();
-        if (chat != null) chat.tick();
         if (canSearch()) {
-            search.tick();
             if (!search.getText().equals(sentSearch)) query(directoryTab, 0);
         }
     }
@@ -1545,35 +1543,35 @@ final class TableScreen extends Screen {
         return super.charTyped(chr, modifiers);
     }
 
-    @Override public boolean mouseScrolled(double mx, double my, double amount) {
+    @Override public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double amount) {
         if (packs.active()) {
             packs.scroll(amount);
             controls.clear();
             return true;
         }
-        if (canSearch() && chat != null && chat.scroll(ux(mx), uy(my), amount)) return true;
+        if (canSearch() && chat != null && chat.scroll(ux(mouseX), uy(mouseY), amount)) return true;
         if (game != null && !help && !exiting && rivalPages > 1 && amount != 0
-                && ux(mx) >= 854 && ux(mx) < 1066 && uy(my) >= 39 && uy(my) < 110) {
+                && ux(mouseX) >= 854 && ux(mouseX) < 1066 && uy(mouseY) >= 39 && uy(mouseY) < 110) {
             rivalPage = Math.floorMod(rivalPage + (amount < 0 ? 1 : -1), rivalPages);
             panels.invalidate();
             return true;
         }
         if (game != null && !help && !drafting && !exiting && !bondOrder.isEmpty() && catalog.bonds.size() > 8
-                && ux(mx) >= 14 && ux(mx) < 208 && uy(my) >= 71 && uy(my) < 397 && amount != 0) {
+                && ux(mouseX) >= 14 && ux(mouseX) < 208 && uy(mouseY) >= 71 && uy(mouseY) < 397 && amount != 0) {
             bondPage = Math.floorMod(bondPage + (amount < 0 ? 1 : -1), (catalog.bonds.size() + 7) / 8);
             panels.invalidate();
             return true;
         }
-        if (!canSearch() || amount == 0 || ux(mx) < 518 || ux(mx) >= 927 || uy(my) < 182 || uy(my) >= 451)
-            return super.mouseScrolled(mx, my, amount);
+        if (!canSearch() || amount == 0 || ux(mouseX) < 518 || ux(mouseX) >= 927 || uy(mouseY) < 182 || uy(mouseY) >= 451)
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, amount);
         Directory data = lobby.directory();
         int next = data.page() + (amount < 0 ? 1 : -1);
         if (next >= 0 && next < data.pages()) query(directoryTab, next);
         return true;
     }
 
-    @Override public boolean mouseClicked(double mx, double my, int button) {
-        int x = ux(mx), y = uy(my);
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int x = ux(mouseX), y = uy(mouseY);
         if (grab != null) {
             grab = null;
             return true;
@@ -1613,18 +1611,18 @@ final class TableScreen extends Screen {
         return true;
     }
 
-    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (button == 0 && grab != null && !moved
-                && Math.hypot(ux(mx) - grab.x(), uy(my) - grab.y()) >= 4) {
+                && Math.hypot(ux(mouseX) - grab.x(), uy(mouseY) - grab.y()) >= 4) {
             moved = true;
         }
         return true;
     }
 
-    @Override public boolean mouseReleased(double mx, double my, int button) {
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button != 0 || grab == null) return true;
         Grab held = grab;
-        int x = ux(mx), y = uy(my);
+        int x = ux(mouseX), y = uy(mouseY);
         int to = slot(x, y);
         grab = null;
         if (!moved || !canDrag(held.slot()) || !held.piece().equals(game.slots()[held.slot()])) return true;
@@ -1665,7 +1663,7 @@ final class TableScreen extends Screen {
             }
             if (key == GLFW.GLFW_KEY_F && hasControlDown()) {
                 search.setFocused(true);
-                search.setCursorToEnd();
+                search.setCursorToEnd(false);
                 search.setSelectionEnd(0);
                 return true;
             }

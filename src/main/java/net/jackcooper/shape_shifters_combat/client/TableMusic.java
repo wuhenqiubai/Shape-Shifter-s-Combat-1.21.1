@@ -14,8 +14,8 @@ import net.minecraft.util.Identifier;
 /** Owns only the two loops for one visible table and the vanilla track it interrupted. */
 public final class TableMusic {
     public enum Playback { VANILLA, TABLE, LOST_SOURCE }
-    private static final SoundEvent PLAN = SoundEvent.of(new Identifier(ShapeShiftersCombat.MOD_ID, "music.wind_and_tiles.plan"));
-    private static final SoundEvent FIGHT = SoundEvent.of(new Identifier(ShapeShiftersCombat.MOD_ID, "music.wind_and_tiles.fight"));
+    private static final SoundEvent PLAN = SoundEvent.of(Identifier.of(ShapeShiftersCombat.MOD_ID, "music.wind_and_tiles.plan"));
+    private static final SoundEvent FIGHT = SoundEvent.of(Identifier.of(ShapeShiftersCombat.MOD_ID, "music.wind_and_tiles.fight"));
     private Loop current, fading;
     private Channel.SourceManager paused;
     private int retry;

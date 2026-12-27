@@ -7,7 +7,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.ChatHudLine;
 import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.option.ChatVisibility;
+import net.minecraft.network.message.ChatVisibility;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
@@ -34,7 +34,6 @@ final class LobbyChat {
     }
 
     boolean focused() { return input.isFocused(); }
-    void tick() { input.tick(); }
     void blur() { input.setFocused(false); }
     void invalidate() { recent = List.of(); lines.clear(); }
 

@@ -1,7 +1,9 @@
 package net.jackcooper.shape_shifters_combat.client;
 
 import net.jackcooper.shape_shifters_combat.game.Form;
+import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.model.TexturedModelData;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.model.VexEntityModel;
@@ -14,10 +16,10 @@ import net.minecraft.util.math.RotationAxis;
 
 /** Private vanilla rigs, posed from battle time without creating mobs in the world. */
 final class SummonModels {
-    private static final Identifier WOLF_SKIN = new Identifier("minecraft", "textures/entity/wolf/wolf.png");
-    private static final Identifier VEX_SKIN = new Identifier("minecraft", "textures/entity/illager/vex.png");
-    private static final Identifier CHARGING = new Identifier("minecraft", "textures/entity/illager/vex_charging.png");
-    private static final ModelPart WOLF_ROOT = WolfEntityModel.getTexturedModelData().createModel();
+    private static final Identifier WOLF_SKIN = Identifier.of("minecraft", "textures/entity/wolf/wolf.png");
+    private static final Identifier VEX_SKIN = Identifier.of("minecraft", "textures/entity/illager/vex.png");
+    private static final Identifier CHARGING = Identifier.of("minecraft", "textures/entity/illager/vex_charging.png");
+    private static final ModelPart WOLF_ROOT = TexturedModelData.of(WolfEntityModel.getTexturedModelData(Dilation.NONE), 64, 32).createModel();
     private static final WolfEntityModel<WolfEntity> WOLF = new WolfEntityModel<>(WOLF_ROOT);
     private static final VexEntityModel VEX = new VexEntityModel(VexEntityModel.getTexturedModelData().createModel());
 
@@ -43,11 +45,11 @@ final class SummonModels {
         m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));
         if (form.look == Form.Look.WOLF_PUP) {
             poseWolf(time, stride, moving, windup, hit, hurt);
-            WOLF.render(m, buffers.getBuffer(WOLF.getLayer(WOLF_SKIN)), light, overlay, 1, 1, 1, 1);
+            WOLF.render(m, buffers.getBuffer(WOLF.getLayer(WOLF_SKIN)), light, overlay);
         } else {
             poseVex(time, moving, windup, hit, hurt);
             Identifier skin = hit + windup > .1f ? CHARGING : VEX_SKIN;
-            VEX.render(m, buffers.getBuffer(VEX.getLayer(skin)), light, overlay, 1, 1, 1, 1);
+            VEX.render(m, buffers.getBuffer(VEX.getLayer(skin)), light, overlay);
         }
         m.pop();
     }

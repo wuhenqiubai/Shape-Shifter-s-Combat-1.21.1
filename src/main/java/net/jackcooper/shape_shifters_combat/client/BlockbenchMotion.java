@@ -1,8 +1,5 @@
 package net.jackcooper.shape_shifters_combat.client;
 
-import com.eliotlash.mclib.math.IValue;
-import com.eliotlash.mclib.math.MathBuilder;
-import com.eliotlash.mclib.math.Variable;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -18,13 +15,16 @@ import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.core.molang.functions.CosDegrees;
 import software.bernie.geckolib.loading.FileLoader;
+import software.bernie.geckolib.loading.math.MathParser;
+import software.bernie.geckolib.loading.math.MathValue;
+import software.bernie.geckolib.loading.math.value.Variable;
 
 /** Samples each board rig's Blockbench tracks with a private clock and pose buffer. */
 final class BlockbenchMotion {
     private static final int STRIDE = 9;
     private static final float SLASH_CONTACT = .1875f;
+    private static final java.util.concurrent.atomic.AtomicInteger CLOCKS = new java.util.concurrent.atomic.AtomicInteger();
     private final GeoBone[] joints;
     private final Clip idle, walk, strike, cast;
     private final boolean orcafis, custom;
@@ -128,7 +128,7 @@ final class BlockbenchMotion {
 
     private final class Clip {
         // Never modify GeckoLib's global animation clock while rendering the board.
-        private final Variable clock = new Variable("query.anim_time", 0);
+        private final Variable clock = new Variable("variable.ssc_combat_clock_" + CLOCKS.incrementAndGet(), 0);
         private final List<Track> tracks = new ArrayList<>();
         private final float length;
         private final boolean loop;
@@ -138,12 +138,8 @@ final class BlockbenchMotion {
             if (clip == null) throw new IllegalArgumentException("Missing Blockbench animation " + name);
             length = clip.get("animation_length").getAsFloat();
             loop = clip.has("loop") && clip.get("loop").getAsBoolean();
-            MathBuilder parser = null;
-            if (!custom) {
-                parser = new MathBuilder();
-                parser.register(clock);
-                parser.functions.put("math.cos", CosDegrees.class);
-            }
+            if (!custom) MathParser.registerVariable(clock);
+            Variable parser = custom ? null : clock;
             for (var entry : clip.getAsJsonObject("bones").entrySet()) {
                 int offset = offsets.computeIfAbsent(entry.getKey(), key -> offsets.size() * STRIDE);
                 for (var channel : entry.getValue().getAsJsonObject().entrySet()) {
@@ -172,22 +168,25 @@ final class BlockbenchMotion {
         private final float[] time, values;
         private float[] incoming;
         private final boolean[] smooth;
-        private final IValue[] expressions;
+        private final MathValue[] expressions;
 
-        Track(int offset, JsonElement channel, MathBuilder parser) {
+        Track(int offset, JsonElement channel, Variable parser) {
             this.offset = offset;
             if (channel.isJsonArray()) {
                 time = new float[1];
                 values = new float[3];
                 smooth = null;
-                expressions = new IValue[3];
+                expressions = new MathValue[3];
                 for (int axis = 0; axis < 3; axis++) {
                     var value = channel.getAsJsonArray().get(axis).getAsJsonPrimitive();
                     if (value.isNumber()) values[axis] = value.getAsFloat();
                     else {
                         if (parser == null) throw new IllegalArgumentException("Custom tracks require numeric keys");
                         try {
-                            expressions[axis] = parser.parse(value.getAsString());
+                            String source = value.getAsString()
+                                    .replace("query.anim_time", parser.name())
+                                    .replace("q.anim_time", parser.name());
+                            expressions[axis] = MathParser.compileMolang(source);
                         } catch (Exception e) {
                             throw new IllegalArgumentException("Invalid Blockbench animation expression " + value, e);
                         }

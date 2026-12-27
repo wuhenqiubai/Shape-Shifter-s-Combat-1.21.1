@@ -19,7 +19,7 @@ final class BoardTextures {
     static Map<Identifier, Identifier> aliases(CustomModels models) {
         Map<Identifier, Identifier> slots = new HashMap<>();
         for (Identifier id : models.textures().keySet()) {
-            slots.put(id, new Identifier(ShapeShiftersCombat.MOD_ID, "private/board/" + slots.size()));
+            slots.put(id, Identifier.of(ShapeShiftersCombat.MOD_ID, "private/board/" + slots.size()));
         }
         return slots;
     }

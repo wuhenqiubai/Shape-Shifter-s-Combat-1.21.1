@@ -17,7 +17,7 @@ import org.joml.Matrix4f;
 
 /** All unit bars share a single texture and a single batch, drawn before the floating text. */
 final class UnitBars {
-    private static final Identifier ATLAS = new Identifier(ShapeShiftersCombat.MOD_ID, "textures/gui/unit_bars.png");
+    private static final Identifier ATLAS = Identifier.of(ShapeShiftersCombat.MOD_ID, "textures/gui/unit_bars.png");
     private static final int HP = 90, ENEMY_HP = 92, BLUE = 94, AZURE = 96, CYAN = 98, DIVIDER = 100;
     private BufferBuilder buffer;
     private final Matrix4f transform = new Matrix4f();
@@ -25,8 +25,7 @@ final class UnitBars {
     private boolean visible;
 
     void begin() {
-        buffer = Tessellator.getInstance().getBuffer();
-        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+        buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
     }
 
     void upload() {
@@ -148,9 +147,9 @@ final class UnitBars {
         if (w <= 0) return;
         float u0 = u / 128f, u1 = (u + sw) / 128f;
         float v0 = v / 32f, v1 = (v + sh) / 32f;
-        buffer.vertex(x, y, 0).texture(u0, v0).next();
-        buffer.vertex(x, y + h, 0).texture(u0, v1).next();
-        buffer.vertex(x + w, y + h, 0).texture(u1, v1).next();
-        buffer.vertex(x + w, y, 0).texture(u1, v0).next();
+        buffer.vertex(x, y, 0).texture(u0, v0);
+        buffer.vertex(x, y + h, 0).texture(u0, v1);
+        buffer.vertex(x + w, y + h, 0).texture(u1, v1);
+        buffer.vertex(x + w, y, 0).texture(u1, v0);
     }
 }

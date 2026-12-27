@@ -1,6 +1,7 @@
 package net.jackcooper.shape_shifters_combat.master;
 
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.util.math.ChunkPos;
 
 public final class VillageMasterCheck {
@@ -15,7 +16,8 @@ public final class VillageMasterCheck {
 
         NbtCompound saved = new NbtCompound();
         saved.putLongArray("Spawned", new long[] {village.toLong()});
-        VillageMasters loaded = VillageMasters.read(VillageMasters.read(saved).writeNbt(new NbtCompound()));
+        VillageMasters loaded = VillageMasters.read(VillageMasters.read(saved, DynamicRegistryManager.EMPTY)
+                .writeNbt(new NbtCompound(), DynamicRegistryManager.EMPTY), DynamicRegistryManager.EMPTY);
         if (loaded.eligible(6968L, village) || loaded.eligible(6968L, other))
             throw new AssertionError("A saved village rerolled or respawned its master");
 

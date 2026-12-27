@@ -14,11 +14,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ArenaWorldRendererMixin {
     // Sodium retains this method. Iris also calls it with its own shadow matrices.
     @Inject(method = "renderLayer", at = @At("RETURN"))
-    private void shape_shifters_combat$drawArena(RenderLayer layer, MatrixStack matrices,
-                                          double cameraX, double cameraY, double cameraZ,
-                                          Matrix4f projection, CallbackInfo ci) {
-        if (layer == RenderLayer.getSolid() && ArenaScene.rendering()) {
-            ArenaScene.draw(matrices, cameraX, cameraY, cameraZ);
+    private void shape_shifters_combat$drawArena(RenderLayer renderLayer,
+                                                 double x, double y, double z,
+                                                 Matrix4f matrix4f, Matrix4f positionMatrix,
+                                                 CallbackInfo ci) {
+        if (renderLayer == RenderLayer.getSolid() && ArenaScene.rendering()) {
+            MatrixStack matrices = new MatrixStack();
+            matrices.peek().getPositionMatrix().mul(matrix4f);
+            ArenaScene.draw(matrices, x, y, z);
         }
     }
 }

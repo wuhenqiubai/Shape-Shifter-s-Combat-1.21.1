@@ -5,11 +5,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shape_shifters_combat.ShapeShiftersCombat;
 import net.jackcooper.shape_shifters_combat.Wire;
 import net.jackcooper.shape_shifters_combat.Wire.Mode;
 import net.jackcooper.shape_shifters_combat.master.MasterEntity;
+import net.jackcooper.shape_shifters_combat.network.ChannelPackets;
 import net.minecraft.command.argument.UuidArgumentType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
@@ -64,7 +64,7 @@ public final class Duels {
             }
             return ActionResult.success(world.isClient);
         });
-        ServerPlayNetworking.registerGlobalReceiver(Wire.ACTION, (server, player, handler, buf, reply) -> {
+        ChannelPackets.registerGlobalReceiver(Wire.ACTION, (server, player, handler, buf) -> {
             Wire.Command command;
             try {
                 command = Wire.read(buf);

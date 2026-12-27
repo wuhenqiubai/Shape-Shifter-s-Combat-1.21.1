@@ -9,12 +9,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shape_shifters_combat.PackWire;
 import net.jackcooper.shape_shifters_combat.PackWire.Op;
 import net.jackcooper.shape_shifters_combat.Wire;
 import net.jackcooper.shape_shifters_combat.game.Catalog;
 import net.jackcooper.shape_shifters_combat.game.PackFiles;
+import net.jackcooper.shape_shifters_combat.network.ChannelPackets;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
@@ -49,7 +49,7 @@ final class ClientPacks {
     private ClientPacks() {}
 
     static void register() {
-        ClientPlayNetworking.registerGlobalReceiver(PackWire.CHANNEL, (client, handler, buf, reply) -> {
+        ChannelPackets.registerGlobalReceiver(PackWire.CHANNEL, (client, handler, buf) -> {
             PackWire.Packet packet;
             try {
                 packet = PackWire.read(buf, false);
@@ -158,7 +158,7 @@ final class ClientPacks {
 
     private static void send(PacketByteBuf packet) {
         if (connection != null && MinecraftClient.getInstance().getNetworkHandler() == connection) {
-            ClientPlayNetworking.send(PackWire.CHANNEL, packet);
+            ChannelPackets.sendToServer(PackWire.CHANNEL, packet);
         }
     }
 

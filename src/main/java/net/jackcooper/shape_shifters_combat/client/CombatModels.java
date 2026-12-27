@@ -27,12 +27,12 @@ import org.slf4j.LoggerFactory;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.loading.FileLoader;
 import software.bernie.geckolib.loading.json.raw.Model;
+import software.bernie.geckolib.loading.json.typeadapter.KeyFramesAdapter;
 import software.bernie.geckolib.loading.object.BakedModelFactory;
 import software.bernie.geckolib.loading.object.GeometryTree;
-import software.bernie.geckolib.util.JsonUtil;
 
 final class CombatModels {
-    private static final Identifier SKIN = new Identifier("shape-shifter-curse", "textures/entity/base_player/ssc_base_skin.png");
+    private static final Identifier SKIN = Identifier.of("shape-shifter-curse", "textures/entity/base_player/ssc_base_skin.png");
     private static final Matrix4f FLIP = new Matrix4f().scaling(1, -1, 1);
     private static final int LIGHT = LightmapTextureManager.MAX_LIGHT_COORDINATE;
     private static final Map<Form, CombatModels> MODELS = new HashMap<>();
@@ -158,7 +158,7 @@ final class CombatModels {
             factory = BakedModelFactory.getForNamespace(assets.model().getNamespace());
         } else {
             assets = FormAssets.custom(form.style, textures);
-            tree = GeometryTree.fromModel(JsonUtil.GEO_GSON.fromJson(checked.model(form.style), Model.class));
+            tree = GeometryTree.fromModel(KeyFramesAdapter.GEO_GSON.fromJson(checked.model(form.style), Model.class));
             // A pack's namespace must never select another mod's model factory.
             factory = BakedModelFactory.DEFAULT_FACTORY;
         }

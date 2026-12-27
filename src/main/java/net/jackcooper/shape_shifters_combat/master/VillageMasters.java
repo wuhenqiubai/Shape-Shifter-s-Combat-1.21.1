@@ -8,10 +8,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.jackcooper.shape_shifters_combat.ShapeShiftersCombat;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.datafixer.DataFixTypes;
+import net.minecraft.entity.SpawnLocationTypes;
 import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.SpawnRestriction;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.registry.tag.StructureTags;
 import net.minecraft.server.world.ServerWorld;
@@ -25,12 +27,13 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.PersistentState;
-import net.minecraft.world.SpawnHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.WorldChunk;
 
 final class VillageMasters extends PersistentState {
     private static final String SAVE_ID = ShapeShiftersCombat.MOD_ID + "_village_masters";
+    private static final PersistentState.Type<VillageMasters> TYPE = new PersistentState.Type<>(
+            VillageMasters::new, VillageMasters::read, DataFixTypes.LEVEL);
     private static final int SALT = 0x53434D;
     private final LongOpenHashSet spawned = new LongOpenHashSet();
     private final Map<ChunkPos, StructureStart> pending = new HashMap<>();
@@ -43,16 +46,16 @@ final class VillageMasters extends PersistentState {
     }
 
     private static VillageMasters get(ServerWorld world) {
-        return world.getPersistentStateManager().getOrCreate(VillageMasters::read, VillageMasters::new, SAVE_ID);
+        return world.getPersistentStateManager().getOrCreate(TYPE, SAVE_ID);
     }
 
-    static VillageMasters read(NbtCompound tag) {
+    static VillageMasters read(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
         VillageMasters state = new VillageMasters();
         for (long pos : tag.getLongArray("Spawned")) state.spawned.add(pos);
         return state;
     }
 
-    @Override public NbtCompound writeNbt(NbtCompound tag) {
+    @Override public NbtCompound writeNbt(NbtCompound tag, RegistryWrapper.WrapperLookup registryLookup) {
         tag.putLongArray("Spawned", spawned.toLongArray());
         return tag;
     }
@@ -114,7 +117,7 @@ final class VillageMasters extends PersistentState {
             if (!ground.isIn(BlockTags.DIRT) && !ground.isIn(BlockTags.SAND)
                     && !ground.isIn(BlockTags.BASE_STONE_OVERWORLD) && !ground.isIn(BlockTags.TERRACOTTA)
                     && !ground.isOf(Blocks.GRAVEL) && !ground.isOf(Blocks.SNOW_BLOCK) && !ground.isOf(Blocks.DIRT_PATH)) continue;
-            if (!ground.isOf(Blocks.DIRT_PATH) && !SpawnHelper.canSpawn(SpawnRestriction.Location.ON_GROUND, world, pos, MasterRegistry.MASTER)) continue;
+            if (!ground.isOf(Blocks.DIRT_PATH) && !SpawnLocationTypes.ON_GROUND.isSpawnPositionOk(world, pos, MasterRegistry.MASTER)) continue;
             Box box = MasterRegistry.MASTER.getDimensions().getBoxAt(Vec3d.ofBottomCenter(pos));
             if (!world.isSpaceEmpty(box) || world.containsFluid(box) || !world.getOtherEntities(null, box).isEmpty()) continue;
             if (MasterRegistry.MASTER.spawn(world, pos, SpawnReason.STRUCTURE) != null) return true;

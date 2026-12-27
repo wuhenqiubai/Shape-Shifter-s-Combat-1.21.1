@@ -23,7 +23,7 @@ final class PanelOcclusion {
         supported = GL.getCapabilities().GL_EXT_window_rectangles &&
                 GL11.glGetInteger(EXTWindowRectangles.GL_MAX_WINDOW_RECTANGLES_EXT) >= PANELS.length / 4 &&
                 MinecraftClient.getInstance().getResourceManager().getResource(Vanilla.WINDOW)
-                        .filter(r -> "vanilla".equals(r.getResourcePackName())).isPresent();
+                        .filter(r -> "vanilla".equals(r.getPackId())).isPresent();
     }
 
     boolean begin() {

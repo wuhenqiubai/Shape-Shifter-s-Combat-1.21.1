@@ -27,7 +27,7 @@ final class Court {
     // In board space, the path surface is at zero, the foot shadows at .014 and the pieces at .025.
     private static final float GRID_Y = .007f;
 
-    private static final Identifier SHADOW = new Identifier("minecraft", "textures/misc/shadow.png");
+    private static final Identifier SHADOW = Identifier.of("minecraft", "textures/misc/shadow.png");
     static float y(int cell) { return Garden.y(Garden.z(cell)); }
     static float step(int cell) { return 2 * Garden.scale(Garden.z(cell)); }
     static float x(int cell) { return Garden.x(Board.x(cell), Garden.z(cell)); }
@@ -45,7 +45,7 @@ final class Court {
     private static void corner(VertexConsumer out, Matrix4f m, int i, int corner, float radius, int color) {
         float x = Board.x(i) + HEX_X[corner] * radius;
         float z = Garden.z(i) + HEX_Z[corner] * radius * 2 / Garden.ROW;
-        out.vertex(m, x, GRID_Y, z).color(color).next();
+        out.vertex(m, x, GRID_Y, z).color(color);
     }
 
     static void drawGrid(MatrixStack matrices, VertexConsumerProvider.Immediate buffers, int hover, int range, int occupied) {
@@ -240,7 +240,7 @@ final class Court {
                 float sz = i == 0 || i == 3 ? -1 : 1;
                 shadows.vertex(entry.getPositionMatrix(), x + sx * .57f, .014f, z + sz * .57f).color(0x48000000)
                         .texture((sx + 1) * .5f, (sz + 1) * .5f).overlay(0, 10).light(0xf000f0)
-                        .normal(entry.getNormalMatrix(), 0, 1, 0).next();
+                        .normal(entry, 0, 1, 0);
             }
         }
         buffers.draw();

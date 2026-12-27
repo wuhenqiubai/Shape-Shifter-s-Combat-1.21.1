@@ -11,7 +11,7 @@ import net.minecraft.util.Identifier;
 
 /** One request authorizes at most one bounded chunk. No file bytes are included in an offer. */
 public final class PackWire {
-    public static final Identifier CHANNEL = new Identifier(ShapeShiftersCombat.MOD_ID, "packs_v1");
+    public static final Identifier CHANNEL = Identifier.of(ShapeShiftersCombat.MOD_ID, "packs_v1");
     public static final int CHUNK = 24 * 1024;
 
     private PackWire() {}
