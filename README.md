@@ -1,6 +1,6 @@
 # 幻形者大战 1.21.1 | Shape Shifter's Combat 1.21.1
 
-> 此分支为wuhenqiubai独立
+> 此分支为wuhenqiubai独立开发，属于非官方版
 
 Minecraft 1.21.1 的独立 Fabric 附属。棋盘、商店和备战区直接绘制 SSC、SSCA 的形态模型。棋子使用对局专用数值，招募和出售不消耗背包物品，也不要求玩家解锁对应形态。
 
