@@ -2,11 +2,6 @@ package net.jackcooper.shape_shifters_combat.client;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.AnimationController;
@@ -23,6 +18,11 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import software.bernie.geckolib.cache.object.GeoBone;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /** Applies SSC's PlayerAnimator tracks to a private form skeleton, independent of the real player. */
 final class FormMotion {
@@ -79,19 +79,43 @@ final class FormMotion {
 
         @Override public Vec3f getBonePosition(String name) { return Vec3f.ZERO; }
 
+        private static Vec3f defaultPosition(String legacy) {
+            return switch (legacy) {
+                case "rightArm" -> new Vec3f(-5, 2, 0);
+                case "leftArm" -> new Vec3f(5, 2, 0);
+                case "rightLeg" -> new Vec3f(-1.9f, 12, 0.1f);
+                case "leftLeg" -> new Vec3f(1.9f, 12, 0.1f);
+                default -> Vec3f.ZERO;
+            };
+        }
+
+        // PlayerAnimator's RotationAxis.clampToRadian wraps to [-PI, PI).
+        private static float radian(float value) {
+            double tau = Math.PI * 2;
+            double wrapped = (value + Math.PI) % tau;
+            if (wrapped < 0) wrapped += tau;
+            return (float) (wrapped - Math.PI);
+        }
+
         @Override
         public PlayerAnimBone get3DTransform(PlayerAnimBone bone) {
-            float x = bone.positionX, y = bone.positionY, z = bone.positionZ;
-            float pitch = bone.rotX, yaw = bone.rotY, roll = bone.rotZ;
-            PlayerAnimBone result = super.get3DTransform(bone);
             BoneAnimation anim = clip.getBone(bone.getName());
-            if (anim == null) return result;
-            if (anim.positionKeyFrames().xKeyframes().isEmpty()) result.positionX = x;
-            if (anim.positionKeyFrames().yKeyframes().isEmpty()) result.positionY = y;
-            if (anim.positionKeyFrames().zKeyframes().isEmpty()) result.positionZ = z;
-            if (anim.rotationKeyFrames().xKeyframes().isEmpty()) result.rotX = pitch;
-            if (anim.rotationKeyFrames().yKeyframes().isEmpty()) result.rotY = yaw;
-            if (anim.rotationKeyFrames().zKeyframes().isEmpty()) result.rotZ = roll;
+            if (anim == null) return bone;
+            PlayerAnimBone result = super.get3DTransform(bone);
+            // FormMotion formulas expect the values of PlayerAnimator's GeckoLibSerializer, which
+            // flips limb Y, flips body X/Y rotations, scales body position to blocks and adds part defaults.
+            String legacy = UniversalAnimLoader.restorePlayerBoneName(bone.getName());
+            boolean body = "body".equals(legacy);
+            Vec3f defaults = defaultPosition(legacy);
+            if (anim.positionKeyFrames().xKeyframes().isEmpty()) result.positionX = defaults.x();
+            else result.positionX = (body ? -result.positionX / 16f : result.positionX) + defaults.x();
+            if (anim.positionKeyFrames().yKeyframes().isEmpty()) result.positionY = defaults.y();
+            else result.positionY = (body ? result.positionY / 16f : -result.positionY) + defaults.y();
+            if (anim.positionKeyFrames().zKeyframes().isEmpty()) result.positionZ = defaults.z();
+            else result.positionZ = (body ? result.positionZ / 16f : result.positionZ) + defaults.z();
+            result.rotX = anim.rotationKeyFrames().xKeyframes().isEmpty() ? 0 : radian(body ? -result.rotX : result.rotX);
+            result.rotY = anim.rotationKeyFrames().yKeyframes().isEmpty() ? 0 : radian(body ? -result.rotY : result.rotY);
+            result.rotZ = anim.rotationKeyFrames().zKeyframes().isEmpty() ? 0 : radian(result.rotZ);
             return result;
         }
     }
