@@ -14,7 +14,7 @@ Original work in this repository is licensed under [MIT + No Capture (MITNC-1.1)
 
 The mod ID is `shape_shifters_combat`. This build only loads boards, masters and friend lists saved under the current ID. Back up older worlds before opening them. Data from the previous development ID will not migrate automatically.
 
-客户端和服务器都要安装同一份 `shape-shifters-combat-1.1.3.jar`，以及 Fabric API、SSC、SSCA 和它们的前置。升级时移除旧版 JAR，并同步更新服务器和所有客户端。中英文联机测试使用 Java 17、SSC 1.10.4、SSCA 8.2.0-dev.61 和 GeckoLib 4.8.4。
+客户端和服务器都要安装同一份 `shape-shifters-combat-1.1.3.jar`，以及 Fabric API、SSC、SSCA 和它们的前置。升级时移除旧版 JAR，并同步更新服务器和所有客户端。中英文联机测试使用 Java 21、SSC 1.10.4.3、SSCA 8.2.0-dev.85 和 GeckoLib 4.9.6。
 
 ## 数据包
 
