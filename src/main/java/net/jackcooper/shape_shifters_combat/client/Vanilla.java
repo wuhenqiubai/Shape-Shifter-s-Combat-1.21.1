@@ -2,20 +2,11 @@ package net.jackcooper.shape_shifters_combat.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.ints.IntIterator;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
 import net.jackcooper.shape_shifters_combat.game.Bond;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.render.*;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -24,11 +15,18 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Divider;
 import net.minecraft.util.math.MathHelper;
 
+import java.util.*;
+
 final class Vanilla {
     static final Identifier WINDOW = Identifier.of("minecraft", "textures/gui/demo_background.png");
-    private static final Identifier WIDGETS = Identifier.of("minecraft", "textures/gui/widgets.png");
-    private static final Identifier ICONS = Identifier.of("minecraft", "textures/gui/icons.png");
     private static final Identifier WOOD = Identifier.of("minecraft", "textures/block/spruce_planks.png");
+    private static final Identifier BUTTON = Identifier.ofVanilla("widget/button");
+    private static final Identifier BUTTON_HIGHLIGHTED = Identifier.ofVanilla("widget/button_highlighted");
+    private static final Identifier BUTTON_DISABLED = Identifier.ofVanilla("widget/button_disabled");
+    private static final Identifier HEART_CONTAINER = Identifier.ofVanilla("hud/heart/container");
+    private static final Identifier HEART_FULL = Identifier.ofVanilla("hud/heart/full");
+    private static final Identifier XP_BACKGROUND = Identifier.of("minecraft", "textures/gui/sprites/hud/experience_bar_background.png");
+    private static final Identifier XP_PROGRESS = Identifier.of("minecraft", "textures/gui/sprites/hud/experience_bar_progress.png");
     private static final Map<Item, ItemStack> ITEMS = new IdentityHashMap<>();
     private static final Map<Frame, Slice[]> FRAMES = new HashMap<>();
 
@@ -147,7 +145,7 @@ final class Vanilla {
         m.push();
         m.translate(x, y, 0);
         m.scale(w / (float) (w / 2), h / (float) (h / 2), 1);
-        drawFrame(c, new Frame(WIDGETS, w / 2, h / 2, 2, 200, 20, !active ? 46 : hot ? 86 : 66));
+        c.drawGuiTexture(!active ? BUTTON_DISABLED : hot ? BUTTON_HIGHLIGHTED : BUTTON, 0, 0, w / 2, h / 2);
         m.pop();
         if (hot) c.drawBorder(x, y, w, h, 0xffffffff);
     }
@@ -189,13 +187,14 @@ final class Vanilla {
     }
 
     static void heart(DrawContext c, int x, int y, int size) {
-        for (int u : new int[]{16, 52}) c.drawTexture(ICONS, x, y, size, size, u, 0, 9, 9, 256, 256);
+        c.drawGuiTexture(HEART_CONTAINER, x, y, size, size);
+        c.drawGuiTexture(HEART_FULL, x, y, size, size);
     }
 
     static void experience(DrawContext c, int x, int y, int width, float fraction) {
-        c.drawTexture(ICONS, x, y, width, 10, 0, 64, 182, 5, 256, 256);
+        c.drawTexture(XP_BACKGROUND, x, y, width, 10, 0, 0, 182, 5, 182, 5);
         int fill = (int) (width * fraction);
-        if (fill > 0) c.drawTexture(ICONS, x, y, fill, 10, 0, 69, (int) (182 * fraction), 5, 256, 256);
+        if (fill > 0) c.drawTexture(XP_PROGRESS, x, y, fill, 10, 0, 0, Math.max(1, (int) (182 * fraction)), 5, 182, 5);
     }
 
     static Item icon(Bond bond) {
